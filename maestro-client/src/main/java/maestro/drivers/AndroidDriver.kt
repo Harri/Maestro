@@ -735,6 +735,7 @@ class AndroidDriver(
     ): ViewHierarchy {
         val endTime = System.currentTimeMillis() + WINDOW_UPDATE_TIMEOUT_MS
         var hierarchy: ViewHierarchy? = null
+
         do {
             val windowUpdating = connection.execute("isWindowUpdating") {
                 it.isWindowUpdating(checkWindowUpdatingRequest {
@@ -742,14 +743,18 @@ class AndroidDriver(
                 })
             }.orThrow().isWindowUpdating
 
-            if (windowUpdating) {
-                hierarchy = ScreenshotUtils.waitForAppToSettle(initialHierarchy, this, timeoutMs)
-            } else {
-                Thread.sleep(50) // avoid busy-spinning the device server while the window is already settled
+            if (!windowUpdating) {
+                break
             }
+
+            hierarchy = ScreenshotUtils.waitForAppToSettle(
+                initialHierarchy, this, timeoutMs
+            )
         } while (System.currentTimeMillis() < endTime)
 
-        return hierarchy ?: ScreenshotUtils.waitForAppToSettle(initialHierarchy, this)
+        return hierarchy ?: ScreenshotUtils.waitForAppToSettle(
+            initialHierarchy, this, timeoutMs
+        )
     }
 
     override fun waitUntilScreenIsStatic(timeoutMs: Long): Boolean {
